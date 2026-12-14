@@ -34,8 +34,12 @@ The project uses the local Ames House Prices data in
 
 ## Prerequisites and setup
 
-Use Python 3.10–3.13 for compatibility with the pinned Airflow release. From
-the repository root:
+The training and API dependencies can run in a virtual environment. Airflow
+3.1.3 additionally requires Python 3.10–3.13; Python 3.14 is not supported by
+this Airflow release. For Airflow, create a Python 3.13 environment as shown
+below.
+
+Set up the training/API environment from the repository root:
 
 ```bash
 python -m venv .venv
@@ -44,12 +48,26 @@ python -m pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
-Install Airflow separately with its official Python-version-specific
-constraints to avoid dependency conflicts. The version used by this project is
-listed in `requirements-airflow.txt`; see the
+Install Python 3.13 with `uv` (this does not change the system `python3`
+command), create a dedicated Airflow environment, and install Airflow and the
+project dependencies with Airflow's matching constraints:
+
+```bash
+uv python install 3.13
+uv venv --python 3.13 .venv-airflow
+source .venv-airflow/bin/activate
+python --version
+uv pip install --python .venv-airflow/bin/python \
+  --constraint https://raw.githubusercontent.com/apache/airflow/constraints-3.1.3/constraints-3.13.txt \
+  -r requirements-airflow.txt -r requirements.txt
+```
+
+The activated environment should report Python 3.13.x. The system command
+`python3 --version` can continue to report 3.14.4; it does not need to change.
+
+The Airflow release pin is in `requirements-airflow.txt`. See the
 [Airflow installation guide](https://airflow.apache.org/docs/apache-airflow/stable/installation/installing-from-pypi.html)
-for the matching constraints file. Install the project requirements into the
-same environment used to run the DAG.
+for details on supported Python versions and constraints.
 
 ## Train and track experiments
 
@@ -79,12 +97,14 @@ Then open <http://127.0.0.1:5000>.
 
 ## Run with Airflow
 
-After installing Airflow with the version-matched constraints, start its local
-standalone services from the repository root:
+Activate `.venv-airflow`, then start its local standalone services from the
+repository root:
 
 ```bash
+export AIRFLOW_HOME="$PWD/airflow"
 export PYTHONPATH="$PWD"
 export AIRFLOW__CORE__DAGS_FOLDER="$PWD/dags"
+export AIRFLOW__DAG_PROCESSOR__DAGS_FOLDER="$PWD/dags"
 airflow standalone
 ```
 
